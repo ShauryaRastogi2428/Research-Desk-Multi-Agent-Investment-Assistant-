@@ -123,8 +123,8 @@ Run locally:
 backend\.venv\Scripts\streamlit.exe run streamlit_app.py
 ```
 
-Deploy on [Streamlit Community Cloud](https://research-desk-19.streamlit.app/):
-1. Connect repository `siddhanttiwari19/Research-Desk` (branch `main`).
+Deploy on [Streamlit Community Cloud](https://d6wagz4uxyml7zff4muwgu.streamlit.app/):
+1. Connect repository `ShauryaRastogi2428/Research-Desk-Multi-Agent-Investment-Assistant-` (branch `main`).
 2. Set **Main file path** to `streamlit_app.py` (dependencies are read from `requirements.txt`).
 3. In **App Settings → Secrets**, add:
    ```toml
