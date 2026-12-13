@@ -111,8 +111,7 @@ npm run build
 2. Deploy `backend/Dockerfile` as a web service on port `8000` with `.env` variables (`DATABASE_URL`, `REDIS_URL`, `OPENAI_API_KEY`, `CORS_ORIGINS`).
 3. Deploy `frontend/Dockerfile` as a web service on port `3000` with build arg/env `NEXT_PUBLIC_API_BASE_URL` pointing to the deployed backend URL.
 
-## Project Video Link
-https://drive.google.com/file/d/1dwDaTYWuNOPQ2EdFU1gZq7-4oakXtWwG/view?usp=sharing
+
 
 ## Streamlit Deployment (Local & Streamlit Community Cloud)
 
