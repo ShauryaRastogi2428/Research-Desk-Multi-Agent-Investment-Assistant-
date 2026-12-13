@@ -6,7 +6,6 @@
 
 > **Disclaimer:** The Research Desk is an AI-assisted research and education tool. It does not guarantee returns and does not replace professional financial advice or the user's own judgment.
 
-https://github.com/user-attachments/assets/34598cba-03a7-4632-be5b-7c0e058cc0f9
 
 ## Architecture Overview
  <img width="3331" height="1338" alt="image" src="https://github.com/user-attachments/assets/36dc8c1a-80d3-4e15-be01-d8dac0b42062" />
@@ -17,19 +16,9 @@ https://github.com/user-attachments/assets/34598cba-03a7-4632-be5b-7c0e058cc0f9
 - **Persistence & Retrieval:** PostgreSQL + `pgvector`
 - **Cache:** Redis
 - **Deployment:** Docker & Docker Compose (`docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`)
-```mermaid
-flowchart TD
-    User["User (Next.js / Streamlit UI)"] --> API["FastAPI Backend & Orchestrator (LangGraph)"]
-    API --> DataLayer["Data Layer (Yahoo Finance, News RSS/NewsAPI, SEC EDGAR)"]
-    DataLayer --> Cache["Redis Cache"]
-    API --> Specialists["Parallel Agents: Financial | News | Technical | Competitor"]
-    Specialists --> Evidence["Evidence Normalizer & Contradiction Engine"]
-    Evidence --> Debate["Bull Agent <-> Bear Agent -> Judge Agent"]
-    Debate --> Synthesis["Risk Agent -> Thesis Agent -> Confidence Scorer"]
-    Synthesis --> LLM["Replaceable LLM Layer (OpenAI / Deterministic Fallback)"]
-    Synthesis --> DB["PostgreSQL + pgvector (Research Memory)"]
-    Synthesis --> User
-```
+
+<img width="600" height="642" alt="image" src="https://github.com/user-attachments/assets/b2cac591-01ab-4416-89ab-a5c91f4acc5e" />
+
 
 *Caption: System architecture showing the user interface, FastAPI/LangGraph orchestrator, external data sources, specialist agents, debate/synthesis pipeline, and PostgreSQL/Redis persistence.*
 ## Core Multi-Agent Pipeline
