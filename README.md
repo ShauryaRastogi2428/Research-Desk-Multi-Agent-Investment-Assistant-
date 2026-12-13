@@ -9,6 +9,8 @@
 
 ## Architecture Overview
  <img width="3331" height="1338" alt="image" src="https://github.com/user-attachments/assets/36dc8c1a-80d3-4e15-be01-d8dac0b42062" />
+
+ 
 - **Frontend:** Next.js 15, TypeScript, Tailwind CSS, Recharts (`frontend/`)
 - **Backend:** FastAPI, Python, Pydantic (`backend/`)
 - **Orchestration:** LangGraph (`backend/app/graph/orchestrator.py`)
