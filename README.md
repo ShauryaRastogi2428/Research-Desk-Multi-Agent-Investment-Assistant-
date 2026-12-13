@@ -3,8 +3,13 @@
 **Multi-Agent Investment Intelligence & Debate Engine**
 <img width="1968" height="1120" alt="image" src="https://github.com/user-attachments/assets/21919429-717a-4d38-8359-4f3f8214ec12" />
 
+## Project Description
 
+**THE RESEARCH DESK** is an evidence-grounded multi-agent investment research system that turns a company name, stock ticker, or research question into a structured, traceable investment thesis in seconds. Manual equity research requires gathering fragmented financial statements, price charts, news headlines, and peer metrics while reconciling conflicting claims; this system automates that investigation for retail investors, analysts, and finance learners.
 > **Disclaimer:** The Research Desk is an AI-assisted research and education tool. It does not guarantee returns and does not replace professional financial advice or the user's own judgment.
+
+
+https://github.com/user-attachments/assets/34598cba-03a7-4632-be5b-7c0e058cc0f9
 
 
 ## Architecture Overview
