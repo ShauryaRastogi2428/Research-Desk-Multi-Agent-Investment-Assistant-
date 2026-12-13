@@ -16,7 +16,6 @@
 - **Cache:** Redis
 - **Deployment:** Docker & Docker Compose (`docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`)
 ```mermaid
-<img width="3331" height="1338" alt="image" src="https://github.com/user-attachments/assets/934cc9ae-9e83-49a0-ae93-4234f9d8ac7b" />
 
 flowchart TD
     User["User (Next.js / Streamlit UI)"] --> API["FastAPI Backend & Orchestrator (LangGraph)"]
