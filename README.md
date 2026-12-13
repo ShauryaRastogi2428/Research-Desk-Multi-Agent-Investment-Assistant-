@@ -17,17 +17,7 @@
 - **Deployment:** Docker & Docker Compose (`docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`)
 ```mermaid
 
-flowchart TD
-    User["User (Next.js / Streamlit UI)"] --> API["FastAPI Backend & Orchestrator (LangGraph)"]
-    API --> DataLayer["Data Layer (Yahoo Finance, News RSS/NewsAPI, SEC EDGAR)"]
-    DataLayer --> Cache["Redis Cache"]
-    API --> Specialists["Parallel Agents: Financial | News | Technical | Competitor"]
-    Specialists --> Evidence["Evidence Normalizer & Contradiction Engine"]
-    Evidence --> Debate["Bull Agent <-> Bear Agent -> Judge Agent"]
-    Debate --> Synthesis["Risk Agent -> Thesis Agent -> Confidence Scorer"]
-    Synthesis --> LLM["Replaceable LLM Layer (OpenAI / Deterministic Fallback)"]
-    Synthesis --> DB["PostgreSQL + pgvector (Research Memory)"]
-    Synthesis --> User
+
 ```
 
 *Caption: System architecture showing the user interface, FastAPI/LangGraph orchestrator, external data sources, specialist agents, debate/synthesis pipeline, and PostgreSQL/Redis persistence.*
