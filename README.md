@@ -6,6 +6,8 @@
 
 > **Disclaimer:** The Research Desk is an AI-assisted research and education tool. It does not guarantee returns and does not replace professional financial advice or the user's own judgment.
 
+https://github.com/user-attachments/assets/34598cba-03a7-4632-be5b-7c0e058cc0f9
+
 ## Architecture Overview
  <img width="3331" height="1338" alt="image" src="https://github.com/user-attachments/assets/36dc8c1a-80d3-4e15-be01-d8dac0b42062" />
 - **Frontend:** Next.js 15, TypeScript, Tailwind CSS, Recharts (`frontend/`)
