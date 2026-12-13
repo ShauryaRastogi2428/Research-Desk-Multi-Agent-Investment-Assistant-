@@ -1,0 +1,37 @@
+[
+  {
+    "id": "eval-reliance-mixed",
+    "query": "Analyse Reliance Industries for a long-term research view.",
+    "ticker": "RELIANCE.NS",
+    "name": "Reliance Industries Limited",
+    "currency": "INR",
+    "current_price": 1327.1,
+    "revenue": 9500000000000.0,
+    "annual_revenues": [9000000000000.0, 9600000000000.0],
+    "operating_margin": 0.14,
+    "free_cash_flow": 400000000000.0,
+    "news_titles": [
+      "Reliance posts record retail expansion",
+      "Reliance signs renewable energy partnership"
+    ],
+    "expect_min_confidence": 50.0,
+    "expect_contradictions": true
+  },
+  {
+    "id": "eval-aapl-healthy",
+    "query": "Evaluate Apple Inc.",
+    "ticker": "AAPL",
+    "name": "Apple Inc.",
+    "currency": "USD",
+    "current_price": 225.0,
+    "revenue": 390000000000.0,
+    "annual_revenues": [390000000000.0, 365000000000.0],
+    "operating_margin": 0.31,
+    "free_cash_flow": 95000000000.0,
+    "news_titles": [
+      "Apple reports quarterly revenue growth"
+    ],
+    "expect_min_confidence": 60.0,
+    "expect_contradictions": false
+  }
+]
