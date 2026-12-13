@@ -1,6 +1,8 @@
 # The Research Desk
 
 **Multi-Agent Investment Intelligence & Debate Engine**
+<img width="1968" height="1120" alt="image" src="https://github.com/user-attachments/assets/21919429-717a-4d38-8359-4f3f8214ec12" />
+
 
 > **Disclaimer:** The Research Desk is an AI-assisted research and education tool. It does not guarantee returns and does not replace professional financial advice or the user's own judgment.
 
