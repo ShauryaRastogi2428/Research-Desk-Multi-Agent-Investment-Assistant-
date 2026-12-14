@@ -74,6 +74,9 @@ class ConfidenceBreakdown(BaseModel):
     dimensions: list[ConfidenceDimension] = Field(default_factory=list)
     strong_points: list[str] = Field(default_factory=list)
     weak_points: list[str] = Field(default_factory=list)
+    evidence_coverage_pct: float | None = Field(default=None, ge=0.0, le=100.0)
+    contradiction_count: int = 0
+    unresolved_contradiction_count: int = 0
     disclaimer: str = (
         "Research Confidence measures evidence completeness, source quality, and agreement—"
         "it is NOT a probability of profit."

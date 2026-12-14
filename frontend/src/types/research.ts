@@ -84,12 +84,56 @@ export interface FilingItem {
   retrieved_at: string;
 }
 
+export interface EarningsCandidate {
+  source_name: string;
+  source_url: string | null;
+  earnings_date: string | null;
+  window_start: string | null;
+  window_end: string | null;
+  is_estimated: boolean | null;
+  retrieved_at: string;
+}
+
+export interface PastEarningsRecord {
+  earnings_date: string;
+  eps_estimate: number | null;
+  reported_eps: number | null;
+  surprise_pct: number | null;
+}
+
+export interface EarningsCalendarData {
+  ticker: string;
+  next_earnings_date: string | null;
+  window_start: string | null;
+  window_end: string | null;
+  is_estimated: boolean | null;
+  eps_estimate: number | null;
+  revenue_estimate: number | null;
+  candidates: EarningsCandidate[];
+  past_earnings: PastEarningsRecord[];
+  source_name: string;
+  source_url: string | null;
+  retrieved_at: string;
+  malformed_fields: string[];
+}
+
+export interface DataFreshnessItem {
+  source_key: string;
+  label: string;
+  status: "fresh" | "stale" | "unavailable";
+  timestamp: string | null;
+  age_seconds: number | null;
+  detail: string;
+}
+
 export interface CompanyDataSnapshot {
   query: string;
   profile: CompanyProfile;
   market_data: MarketDataBundle;
   news: NewsArticleItem[];
   filings: FilingItem[];
+  earnings_calendar?: EarningsCalendarData | null;
+  freshness?: DataFreshnessItem[];
   warnings: string[];
   retrieved_at: string;
 }
@@ -188,6 +232,29 @@ export interface CompetitorAnalysisResult {
   summary: string;
   findings: AgentFinding[];
   missing_data: string[];
+  uncertainty_notes: string[];
+}
+
+export type EarningsStatus = "verified" | "partial" | "unavailable" | "conflicting";
+
+export interface EarningsAnalysisResult {
+  ticker: string;
+  company_name: string;
+  next_earnings_date: string | null;
+  earnings_window_start: string | null;
+  earnings_window_end: string | null;
+  is_estimated: boolean | null;
+  status: EarningsStatus;
+  status_reason: string;
+  source_name: string;
+  source_url: string | null;
+  retrieved_at: string | null;
+  eps_estimate: number | null;
+  revenue_estimate: number | null;
+  candidates: EarningsCandidate[];
+  past_earnings: PastEarningsRecord[];
+  summary: string;
+  findings: AgentFinding[];
   uncertainty_notes: string[];
 }
 
@@ -297,6 +364,9 @@ export interface ConfidenceBreakdown {
   dimensions: ConfidenceDimension[];
   strong_points: string[];
   weak_points: string[];
+  evidence_coverage_pct?: number | null;
+  contradiction_count?: number;
+  unresolved_contradiction_count?: number;
   disclaimer: string;
 }
 
@@ -342,6 +412,8 @@ export interface ResearchState {
   news_result: NewsAnalysisResult | null;
   technical_result: TechnicalAnalysisResult | null;
   competitor_result: CompetitorAnalysisResult | null;
+  earnings_result?: EarningsAnalysisResult | null;
+  data_freshness?: DataFreshnessItem[];
   evidence: EvidenceItem[];
   evidence_summary: EvidenceSummary | null;
   contradictions: Contradiction[];
@@ -376,10 +448,18 @@ export interface ResearchChangeReport {
   has_previous_run: boolean;
   summary: string;
   metric_deltas: MetricDelta[];
+  previous_confidence_score?: number | null;
+  current_confidence_score?: number | null;
   confidence_delta: number | null;
   verdict_shifted: boolean;
   previous_verdict_side: string | null;
   current_verdict_side: string | null;
+  previous_evidence_count?: number | null;
+  current_evidence_count?: number | null;
+  previous_thesis_statement?: string | null;
+  current_thesis_statement?: string | null;
+  previous_run_at?: string | null;
+  current_run_at?: string | null;
   new_risks: string[];
   resolved_or_dropped_risks: string[];
   new_catalysts: string[];

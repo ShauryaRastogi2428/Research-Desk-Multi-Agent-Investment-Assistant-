@@ -1,18 +1,25 @@
 import asyncio
 import math
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 import httpx
 import pandas as pd
 import yfinance as yf
 
-from app.data_sources.base import CompanyLookupProvider, MarketDataProvider
+from app.data_sources.base import (
+    CompanyLookupProvider,
+    EarningsDataProvider,
+    MarketDataProvider,
+)
 from app.schemas.data_layer import (
     CompanyProfile,
     CompanySearchResult,
+    EarningsCalendarData,
+    EarningsCandidate,
     FinancialStatementSnapshot,
     MarketDataBundle,
+    PastEarningsRecord,
     PriceBar,
 )
 
@@ -53,7 +60,31 @@ def _df_lookup(df: pd.DataFrame | None, col: Any, row_candidates: list[str]) -> 
     return None
 
 
-class YahooFinanceProvider(CompanyLookupProvider, MarketDataProvider):
+def _parse_earnings_dt(value: Any) -> datetime | None:
+    """Safely parse provider earnings dates/timestamps into UTC-aware datetimes."""
+    if value is None:
+        return None
+    try:
+        if isinstance(value, (int, float)):
+            if math.isnan(float(value)) or math.isinf(float(value)) or float(value) <= 0:
+                return None
+            return datetime.fromtimestamp(float(value), tz=UTC)
+        if isinstance(value, datetime):
+            return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+        if isinstance(value, date):
+            return datetime(value.year, value.month, value.day, tzinfo=UTC)
+        if hasattr(value, "to_pydatetime"):
+            dt = value.to_pydatetime()
+            return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+        if isinstance(value, str) and value.strip():
+            dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+            return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+    except Exception:  # noqa: BLE001
+        return None
+    return None
+
+
+class YahooFinanceProvider(CompanyLookupProvider, MarketDataProvider, EarningsDataProvider):
     """Real market, profile, and financial statement provider backed by yfinance."""
 
     SOURCE_NAME = "Yahoo Finance (yfinance)"
@@ -376,4 +407,150 @@ class YahooFinanceProvider(CompanyLookupProvider, MarketDataProvider):
             source_name=self.SOURCE_NAME,
             source_url=self._quote_url(normalized_ticker),
             retrieved_at=retrieved_at,
+        )
+
+    async def get_earnings_calendar(self, ticker: str) -> EarningsCalendarData | None:
+        """Retrieve upcoming and historical earnings dates from Yahoo Finance without fabrication."""
+        normalized_ticker = ticker.strip().upper()
+        if not normalized_ticker:
+            return None
+
+        def _fetch_raw() -> tuple[Any, dict[str, Any], Any]:
+            tk = yf.Ticker(normalized_ticker)
+            try:
+                cal = tk.calendar
+            except Exception:  # noqa: BLE001
+                cal = None
+            try:
+                info = dict(tk.info or {})
+            except Exception:  # noqa: BLE001
+                info = {}
+            try:
+                edates = tk.get_earnings_dates(limit=8)
+            except Exception:  # noqa: BLE001
+                edates = None
+            return cal, info, edates
+
+        cal, info, edates = await asyncio.to_thread(_fetch_raw)
+        retrieved_at = datetime.now(UTC)
+        quote_url = self._quote_url(normalized_ticker)
+
+        candidates: list[EarningsCandidate] = []
+        malformed_fields: list[str] = []
+        eps_estimate: float | None = None
+        revenue_estimate: float | None = None
+
+        # 1. Parse tk.calendar (dict in recent yfinance, DataFrame in older versions)
+        cal_dict: dict[str, Any] = {}
+        if isinstance(cal, dict):
+            cal_dict = cal
+        elif isinstance(cal, pd.DataFrame) and not cal.empty:
+            try:
+                first_col = cal.columns[0]
+                cal_dict = {str(idx): cal.loc[idx, first_col] for idx in cal.index}
+            except Exception:  # noqa: BLE001
+                malformed_fields.append("calendar_dataframe")
+
+        if cal_dict:
+            eps_estimate = _safe_float(cal_dict.get("Earnings Average"))
+            revenue_estimate = _safe_float(cal_dict.get("Revenue Average"))
+            raw_cal_dates = cal_dict.get("Earnings Date")
+            if raw_cal_dates is not None:
+                date_list = raw_cal_dates if isinstance(raw_cal_dates, (list, tuple)) else [raw_cal_dates]
+                parsed_dates = [_parse_earnings_dt(item) for item in date_list]
+                valid_cal_dates = sorted(dt for dt in parsed_dates if dt is not None)
+                if len(valid_cal_dates) < len([x for x in date_list if x is not None]):
+                    malformed_fields.append("calendar_earnings_date")
+                if valid_cal_dates:
+                    candidates.append(
+                        EarningsCandidate(
+                            source_name="Yahoo Finance Calendar",
+                            source_url=quote_url,
+                            earnings_date=valid_cal_dates[0],
+                            window_start=valid_cal_dates[0],
+                            window_end=valid_cal_dates[-1],
+                            is_estimated=None,
+                            retrieved_at=retrieved_at,
+                        )
+                    )
+
+        # 2. Parse tk.info earningsTimestamp / start / end
+        ts_exact = _parse_earnings_dt(info.get("earningsTimestamp"))
+        ts_start = _parse_earnings_dt(info.get("earningsTimestampStart"))
+        ts_end = _parse_earnings_dt(info.get("earningsTimestampEnd"))
+        if info.get("earningsTimestamp") is not None and ts_exact is None:
+            malformed_fields.append("info_earnings_timestamp")
+        is_est_raw = info.get("isEarningsDateEstimate")
+        is_est = bool(is_est_raw) if isinstance(is_est_raw, bool) else None
+        if ts_exact is not None or ts_start is not None or ts_end is not None:
+            candidates.append(
+                EarningsCandidate(
+                    source_name="Yahoo Finance Quote Timestamp",
+                    source_url=quote_url,
+                    earnings_date=ts_exact or ts_start or ts_end,
+                    window_start=ts_start or ts_exact,
+                    window_end=ts_end or ts_start or ts_exact,
+                    is_estimated=is_est,
+                    retrieved_at=retrieved_at,
+                )
+            )
+
+        # 3. Parse tk.get_earnings_dates() for upcoming & historical records
+        past_earnings: list[PastEarningsRecord] = []
+        future_from_table: list[datetime] = []
+        if isinstance(edates, pd.DataFrame) and not edates.empty:
+            for idx, row in edates.iterrows():
+                dt = _parse_earnings_dt(idx)
+                if dt is None:
+                    malformed_fields.append("earnings_dates_index")
+                    continue
+                row_eps_est = _safe_float(row.get("EPS Estimate"))
+                row_eps_rep = _safe_float(row.get("Reported EPS"))
+                row_surp = _safe_float(row.get("Surprise(%)"))
+                if dt >= retrieved_at and row_eps_rep is None:
+                    future_from_table.append(dt)
+                    if eps_estimate is None and row_eps_est is not None:
+                        eps_estimate = row_eps_est
+                else:
+                    past_earnings.append(
+                        PastEarningsRecord(
+                            earnings_date=dt,
+                            eps_estimate=row_eps_est,
+                            reported_eps=row_eps_rep,
+                            surprise_pct=row_surp,
+                        )
+                    )
+        if future_from_table:
+            future_from_table.sort()
+            candidates.append(
+                EarningsCandidate(
+                    source_name="Yahoo Finance Earnings Dates",
+                    source_url=quote_url,
+                    earnings_date=future_from_table[0],
+                    window_start=future_from_table[0],
+                    window_end=future_from_table[0],
+                    is_estimated=None,
+                    retrieved_at=retrieved_at,
+                )
+            )
+
+        upcoming_candidates = [
+            c for c in candidates if c.earnings_date is not None and c.earnings_date >= retrieved_at
+        ]
+        chosen = upcoming_candidates[0] if upcoming_candidates else (candidates[0] if candidates else None)
+
+        return EarningsCalendarData(
+            ticker=normalized_ticker,
+            next_earnings_date=chosen.earnings_date if chosen else None,
+            window_start=chosen.window_start if chosen else None,
+            window_end=chosen.window_end if chosen else None,
+            is_estimated=is_est,
+            eps_estimate=eps_estimate,
+            revenue_estimate=revenue_estimate,
+            candidates=candidates,
+            past_earnings=past_earnings[:6],
+            source_name=self.SOURCE_NAME,
+            source_url=quote_url,
+            retrieved_at=retrieved_at,
+            malformed_fields=malformed_fields,
         )

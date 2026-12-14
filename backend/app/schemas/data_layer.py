@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -111,6 +112,56 @@ class FilingItem(BaseModel):
     retrieved_at: datetime
 
 
+class EarningsCandidate(BaseModel):
+    """Single source observation for an upcoming or reported earnings date."""
+
+    source_name: str
+    source_url: str | None = None
+    earnings_date: datetime | None = None
+    window_start: datetime | None = None
+    window_end: datetime | None = None
+    is_estimated: bool | None = None
+    retrieved_at: datetime
+
+
+class PastEarningsRecord(BaseModel):
+    """Historical reported earnings entry returned by provider."""
+
+    earnings_date: datetime
+    eps_estimate: float | None = None
+    reported_eps: float | None = None
+    surprise_pct: float | None = None
+
+
+class EarningsCalendarData(BaseModel):
+    """Raw earnings calendar data retrieved from market data providers."""
+
+    ticker: str
+    next_earnings_date: datetime | None = None
+    window_start: datetime | None = None
+    window_end: datetime | None = None
+    is_estimated: bool | None = None
+    eps_estimate: float | None = None
+    revenue_estimate: float | None = None
+    candidates: list[EarningsCandidate] = Field(default_factory=list)
+    past_earnings: list[PastEarningsRecord] = Field(default_factory=list)
+    source_name: str
+    source_url: str | None = None
+    retrieved_at: datetime
+    malformed_fields: list[str] = Field(default_factory=list)
+
+
+class DataFreshnessItem(BaseModel):
+    """Freshness status for a single retrieved data source."""
+
+    source_key: str
+    label: str
+    status: Literal["fresh", "stale", "unavailable"]
+    timestamp: datetime | None = None
+    age_seconds: int | None = None
+    detail: str
+
+
 class CompanyDataSnapshot(BaseModel):
     """Unified raw data bundle returned by the Phase 1 data layer."""
 
@@ -119,6 +170,8 @@ class CompanyDataSnapshot(BaseModel):
     market_data: MarketDataBundle
     news: list[NewsArticleItem] = Field(default_factory=list)
     filings: list[FilingItem] = Field(default_factory=list)
+    earnings_calendar: EarningsCalendarData | None = None
+    freshness: list[DataFreshnessItem] = Field(default_factory=list)
     cache_hits: dict[str, bool] = Field(default_factory=dict)
     warnings: list[str] = Field(default_factory=list)
     retrieved_at: datetime

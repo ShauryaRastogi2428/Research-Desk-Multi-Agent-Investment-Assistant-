@@ -16,7 +16,9 @@ import {
 
 import { ConfidencePanel } from "@/components/ConfidencePanel";
 import { ContradictionsPanel } from "@/components/ContradictionsPanel";
+import { DataFreshnessBar } from "@/components/DataFreshnessBar";
 import { DebatePanel } from "@/components/DebatePanel";
+import { EarningsPanel } from "@/components/EarningsPanel";
 import { EvidencePanel } from "@/components/EvidencePanel";
 import { PriceChart } from "@/components/PriceChart";
 import { ThesisAndChangesPanel } from "@/components/ThesisAndChangesPanel";
@@ -39,6 +41,7 @@ type DashboardTab =
   | "technical"
   | "news"
   | "competitors"
+  | "earnings"
   | "risks";
 
 const DEMO_QUERY =
@@ -62,6 +65,15 @@ export default function HomePage() {
   const [research, setResearch] = useState<ResearchState | null>(null);
   const [changes, setChanges] = useState<ResearchChangeReport | null>(null);
   const [history, setHistory] = useState<ResearchRunSummary[]>([]);
+  const [selectedEvidenceId, setSelectedEvidenceId] = useState<string | null>(null);
+
+  const handleSelectEvidence = useCallback((evidenceId: string) => {
+    setSelectedEvidenceId(evidenceId);
+    const el = document.getElementById("evidence-explorer");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, []);
 
   const loadHealth = useCallback(async () => {
     try {
@@ -428,8 +440,20 @@ export default function HomePage() {
             </div>
           </section>
 
-          {/* Confidence Capsule Bars */}
-          <ConfidencePanel confidence={research.confidence} />
+          {/* Data Freshness Indicators */}
+          <DataFreshnessBar
+            items={research.data_freshness ?? research.snapshot?.freshness ?? []}
+          />
+
+          {/* Earnings Intelligence Agent */}
+          <EarningsPanel earnings={research.earnings_result} />
+
+          {/* Confidence Capsule Bars & Factor Breakdown */}
+          <ConfidencePanel
+            confidence={research.confidence}
+            evidenceSummary={research.evidence_summary}
+            contradictions={research.contradictions}
+          />
 
           {/* Navigation Tabs for Deep-Dive Views */}
           <section className="rd-card p-6">
@@ -441,6 +465,7 @@ export default function HomePage() {
                   ["technical", "Technical"],
                   ["news", "News"],
                   ["competitors", "Competitors"],
+                  ["earnings", "Earnings"],
                   ["risks", "Risks & Catalysts"],
                 ] as [DashboardTab, string][]
               ).map(([key, label]) => (
@@ -577,6 +602,20 @@ export default function HomePage() {
                 </div>
               )}
 
+              {activeTab === "earnings" && (
+                <div className="text-xs space-y-2">
+                  <p className="text-sm text-slate-200">
+                    {research.earnings_result?.summary ?? "Earnings intelligence unavailable."}
+                  </p>
+                  <p className="text-slate-400">
+                    Status: <strong className="text-cyan-300">{research.earnings_result?.status ?? "unavailable"}</strong>
+                    {research.earnings_result?.status_reason
+                      ? ` — ${research.earnings_result.status_reason}`
+                      : ""}
+                  </p>
+                </div>
+              )}
+
               {activeTab === "risks" && (
                 <div className="grid gap-4 md:grid-cols-2 text-xs">
                   <div className="space-y-2.5">
@@ -618,13 +657,21 @@ export default function HomePage() {
             bullArguments={research.bull_arguments}
             bearArguments={research.bear_arguments}
             judgeVerdict={research.judge_verdict}
+            onSelectEvidence={handleSelectEvidence}
           />
-          <ContradictionsPanel contradictions={research.contradictions} />
-          <EvidencePanel evidence={research.evidence} />
+          <ContradictionsPanel
+            contradictions={research.contradictions}
+            onSelectEvidence={handleSelectEvidence}
+          />
+          <EvidencePanel
+            evidence={research.evidence}
+            selectedEvidenceId={selectedEvidenceId}
+          />
           <ThesisAndChangesPanel
             thesis={research.thesis}
             changes={changes}
             history={history}
+            onSelectEvidence={handleSelectEvidence}
           />
         </>
       )}

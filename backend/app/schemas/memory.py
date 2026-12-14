@@ -38,10 +38,18 @@ class ResearchChangeReport(BaseModel):
     has_previous_run: bool
     summary: str
     metric_deltas: list[MetricDelta] = Field(default_factory=list)
+    previous_confidence_score: float | None = None
+    current_confidence_score: float | None = None
     confidence_delta: float | None = None
     verdict_shifted: bool = False
     previous_verdict_side: str | None = None
     current_verdict_side: str | None = None
+    previous_evidence_count: int | None = None
+    current_evidence_count: int | None = None
+    previous_thesis_statement: str | None = None
+    current_thesis_statement: str | None = None
+    previous_run_at: datetime | None = None
+    current_run_at: datetime | None = None
     new_risks: list[str] = Field(default_factory=list)
     resolved_or_dropped_risks: list[str] = Field(default_factory=list)
     new_catalysts: list[str] = Field(default_factory=list)

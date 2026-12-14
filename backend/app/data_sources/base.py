@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 from app.schemas.data_layer import (
     CompanyProfile,
     CompanySearchResult,
+    EarningsCalendarData,
     FilingItem,
     MarketDataBundle,
     NewsArticleItem,
@@ -45,3 +46,11 @@ class FilingsProvider(ABC):
     @abstractmethod
     async def get_recent_filings(self, ticker: str, limit: int = 10) -> list[FilingItem]:
         """Fetch recent regulatory filings for a ticker."""
+
+
+class EarningsDataProvider(ABC):
+    """Abstraction for retrieving upcoming and historical earnings calendar data."""
+
+    @abstractmethod
+    async def get_earnings_calendar(self, ticker: str) -> EarningsCalendarData | None:
+        """Fetch earnings dates and estimates for a ticker without fabricating dates."""

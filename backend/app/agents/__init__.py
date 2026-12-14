@@ -5,6 +5,7 @@ from app.agents.bull import BullAgent
 from app.agents.competitor import CompetitorAgent
 from app.agents.confidence import ConfidenceScorer
 from app.agents.contradiction import ContradictionAgent
+from app.agents.earnings import EarningsIntelligenceAgent
 from app.agents.evidence import EvidenceAgent
 from app.agents.financial import FinancialAgent
 from app.agents.judge import JudgeAgent
@@ -19,6 +20,7 @@ __all__ = [
     "CompetitorAgent",
     "ConfidenceScorer",
     "ContradictionAgent",
+    "EarningsIntelligenceAgent",
     "EvidenceAgent",
     "FinancialAgent",
     "JudgeAgent",

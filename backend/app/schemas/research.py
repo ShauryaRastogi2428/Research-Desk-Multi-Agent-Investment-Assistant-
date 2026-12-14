@@ -6,17 +6,18 @@ from pydantic import BaseModel, Field
 from app.schemas.agents import (
     AgentFinding,
     CompetitorAnalysisResult,
+    EarningsAnalysisResult,
     FinancialAnalysisResult,
     NewsAnalysisResult,
     TechnicalAnalysisResult,
 )
 from app.schemas.contradiction import Contradiction
-from app.schemas.data_layer import CompanyDataSnapshot
+from app.schemas.data_layer import CompanyDataSnapshot, DataFreshnessItem
 from app.schemas.debate import DebateArgument, JudgeVerdict
 from app.schemas.evidence import EvidenceItem, EvidenceSummary
 from app.schemas.report import Catalyst, ConfidenceBreakdown, ResearchThesis, RiskItem
 
-AgentTaskKey = Literal["financial", "news", "technical", "competitor"]
+AgentTaskKey = Literal["financial", "news", "technical", "competitor", "earnings"]
 
 
 class ResearchRequest(BaseModel):
@@ -40,7 +41,7 @@ class ResearchPlan(BaseModel):
         "unspecified"
     )
     tasks: list[AgentTaskKey] = Field(
-        default_factory=lambda: ["financial", "news", "technical", "competitor"]
+        default_factory=lambda: ["financial", "news", "technical", "competitor", "earnings"]
     )
     focus_areas: list[str] = Field(default_factory=list)
 
@@ -83,11 +84,14 @@ class ResearchState(BaseModel):
     news_result: NewsAnalysisResult | None = None
     technical_result: TechnicalAnalysisResult | None = None
     competitor_result: CompetitorAnalysisResult | None = None
+    earnings_result: EarningsAnalysisResult | None = None
 
     financial_findings: list[AgentFinding] = Field(default_factory=list)
     news_findings: list[AgentFinding] = Field(default_factory=list)
     technical_findings: list[AgentFinding] = Field(default_factory=list)
     competitor_findings: list[AgentFinding] = Field(default_factory=list)
+    earnings_findings: list[AgentFinding] = Field(default_factory=list)
+    data_freshness: list[DataFreshnessItem] = Field(default_factory=list)
 
     evidence: list[EvidenceItem] = Field(default_factory=list)
     evidence_summary: EvidenceSummary | None = None

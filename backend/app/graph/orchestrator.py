@@ -9,6 +9,7 @@ from app.agents.bull import BullAgent
 from app.agents.competitor import CompetitorAgent
 from app.agents.confidence import ConfidenceScorer
 from app.agents.contradiction import ContradictionAgent
+from app.agents.earnings import EarningsIntelligenceAgent
 from app.agents.evidence import EvidenceAgent
 from app.agents.financial import FinancialAgent
 from app.agents.judge import JudgeAgent
@@ -24,13 +25,18 @@ from app.schemas.research import (
     ResearchPlan,
     ResearchState,
 )
-from app.services.data_layer import CompanyNotFoundError, DataLayerService
+from app.services.data_layer import (
+    CompanyNotFoundError,
+    DataLayerService,
+    compute_snapshot_freshness,
+)
 
 _TASK_TO_NODE: dict[AgentTaskKey, str] = {
     "financial": "financial_node",
     "news": "news_node",
     "technical": "technical_node",
     "competitor": "competitor_node",
+    "earnings": "earnings_node",
 }
 
 
@@ -81,6 +87,7 @@ class ResearchOrchestrator:
         news_agent: NewsAgent | None = None,
         technical_agent: TechnicalAgent | None = None,
         competitor_agent: CompetitorAgent | None = None,
+        earnings_agent: EarningsIntelligenceAgent | None = None,
         evidence_agent: EvidenceAgent | None = None,
         contradiction_agent: ContradictionAgent | None = None,
         bull_agent: BullAgent | None = None,
@@ -95,6 +102,7 @@ class ResearchOrchestrator:
         self.news_agent = news_agent or NewsAgent()
         self.technical_agent = technical_agent or TechnicalAgent()
         self.competitor_agent = competitor_agent or CompetitorAgent()
+        self.earnings_agent = earnings_agent or EarningsIntelligenceAgent()
         self.evidence_agent = evidence_agent or EvidenceAgent()
         self.contradiction_agent = contradiction_agent or ContradictionAgent()
         self.bull_agent = bull_agent or BullAgent()
@@ -113,6 +121,7 @@ class ResearchOrchestrator:
         builder.add_node("news_node", self._news_node)
         builder.add_node("technical_node", self._technical_node)
         builder.add_node("competitor_node", self._competitor_node)
+        builder.add_node("earnings_node", self._earnings_node)
         builder.add_node("evidence_node", self._evidence_node)
         builder.add_node("contradiction_node", self._contradiction_node)
         builder.add_node("bull_node", self._bull_node)
@@ -132,6 +141,7 @@ class ResearchOrchestrator:
                 "news_node",
                 "technical_node",
                 "competitor_node",
+                "earnings_node",
                 "validate_completeness",
             ],
         )
@@ -157,7 +167,9 @@ class ResearchOrchestrator:
             return "validate_completeness"
         plan = state.get("plan")
         tasks: list[AgentTaskKey] = (
-            plan.tasks if plan is not None else ["financial", "news", "technical", "competitor"]
+            plan.tasks
+            if plan is not None
+            else ["financial", "news", "technical", "competitor", "earnings"]
         )
         nodes = [_TASK_TO_NODE[t] for t in tasks if t in _TASK_TO_NODE]
         return nodes or "validate_completeness"
@@ -169,12 +181,13 @@ class ResearchOrchestrator:
 
         target = extract_target_query(user_query, explicit_ticker)
         horizon = detect_research_horizon(user_query)
-        tasks: list[AgentTaskKey] = ["financial", "news", "technical", "competitor"]
+        tasks: list[AgentTaskKey] = ["financial", "news", "technical", "competitor", "earnings"]
         focus_areas = [
             "financial_health",
             "recent_catalysts_and_news",
             "price_trend_and_volatility",
             "peer_benchmarking",
+            "earnings_calendar_and_estimates",
         ]
 
         initial_statuses = {
@@ -190,12 +203,24 @@ class ResearchOrchestrator:
                 tasks=tasks,
                 focus_areas=focus_areas,
             )
+            freshness = (
+                list(snapshot.freshness)
+                if snapshot.freshness
+                else compute_snapshot_freshness(
+                    market_data=snapshot.market_data,
+                    news=snapshot.news,
+                    filings=snapshot.filings,
+                    earnings_calendar=snapshot.earnings_calendar,
+                    reference_now=datetime.now(UTC),
+                )
+            )
             return {
                 "status": "running",
                 "company_name": snapshot.profile.name,
                 "ticker": snapshot.profile.ticker,
                 "plan": plan,
                 "snapshot": snapshot,
+                "data_freshness": freshness,
                 "agent_statuses": initial_statuses,
             }
         except CompanyNotFoundError as exc:
@@ -363,6 +388,39 @@ class ResearchOrchestrator:
                 },
             }
 
+    async def _earnings_node(self, state: GraphState) -> dict:
+        started = datetime.now(UTC)
+        snapshot = state["snapshot"]
+        assert snapshot is not None
+        try:
+            res = await self.earnings_agent.analyze(snapshot.profile, snapshot)
+            return {
+                "earnings_result": res,
+                "earnings_findings": res.findings,
+                "agent_statuses": {
+                    "earnings": AgentTaskStatus(
+                        agent_name="earnings",
+                        status="completed",
+                        started_at=started,
+                        completed_at=datetime.now(UTC),
+                        findings_count=len(res.findings),
+                    )
+                },
+            }
+        except Exception as exc:  # noqa: BLE001
+            return {
+                "errors": [f"EarningsAgent failed: {exc}"],
+                "agent_statuses": {
+                    "earnings": AgentTaskStatus(
+                        agent_name="earnings",
+                        status="failed",
+                        started_at=started,
+                        completed_at=datetime.now(UTC),
+                        error=str(exc),
+                    )
+                },
+            }
+
     async def _evidence_node(self, state: GraphState) -> dict:
         norm = self.evidence_agent.normalize(
             snapshot=state.get("snapshot"),
@@ -370,6 +428,7 @@ class ResearchOrchestrator:
             news_findings=state.get("news_findings", []),
             technical_findings=state.get("technical_findings", []),
             competitor_findings=state.get("competitor_findings", []),
+            earnings_findings=state.get("earnings_findings", []),
         )
         return {
             "evidence": norm.evidence,
@@ -378,6 +437,7 @@ class ResearchOrchestrator:
             "news_findings": norm.news_findings,
             "technical_findings": norm.technical_findings,
             "competitor_findings": norm.competitor_findings,
+            "earnings_findings": norm.earnings_findings,
         }
 
     async def _contradiction_node(self, state: GraphState) -> dict:
@@ -386,6 +446,7 @@ class ResearchOrchestrator:
             + list(state.get("news_findings", []))
             + list(state.get("technical_findings", []))
             + list(state.get("competitor_findings", []))
+            + list(state.get("earnings_findings", []))
         )
         conflicts = await self.contradiction_agent.detect(
             financial_result=state.get("financial_result"),
@@ -452,6 +513,7 @@ class ResearchOrchestrator:
             + list(state.get("news_findings", []))
             + list(state.get("technical_findings", []))
             + list(state.get("competitor_findings", []))
+            + list(state.get("earnings_findings", []))
         )
         plan = state.get("plan")
         horizon = plan.research_horizon if plan else "unspecified"
@@ -482,6 +544,7 @@ class ResearchOrchestrator:
             + list(state.get("news_findings", []))
             + list(state.get("technical_findings", []))
             + list(state.get("competitor_findings", []))
+            + list(state.get("earnings_findings", []))
         )
         confidence = self.confidence_scorer.score(
             completeness=state.get("completeness"),
@@ -558,6 +621,8 @@ class ResearchOrchestrator:
             "news_findings": [],
             "technical_findings": [],
             "competitor_findings": [],
+            "earnings_findings": [],
+            "data_freshness": [],
             "evidence": [],
             "evidence_summary": None,
             "contradictions": [],

@@ -310,7 +310,129 @@ else:
         else:
             st.info("No price history available.")
 
-    # Vertical Capsule Bars for Research Confidence Dimensions
+    # Data Freshness Indicators (Feature D)
+    freshness_items = state.data_freshness or (state.snapshot.freshness if state.snapshot else [])
+    if freshness_items:
+        st.markdown("#### Data Freshness Indicators")
+        f_cols = st.columns(len(freshness_items))
+        for col, item in zip(f_cols, freshness_items, strict=False):
+            ts_txt = (
+                f"{item.timestamp.strftime('%Y-%m-%d %H:%M:%S')}Z"
+                if item.timestamp is not None
+                else "No timestamp"
+            )
+            badge_bg = (
+                "rgba(16,185,129,0.16);color:#6ee7b7;border-color:rgba(16,185,129,0.35)"
+                if item.status == "fresh"
+                else (
+                    "rgba(245,158,11,0.16);color:#fcd34d;border-color:rgba(245,158,11,0.35)"
+                    if item.status == "stale"
+                    else "rgba(148,163,184,0.14);color:#94a3b8;border-color:rgba(148,163,184,0.25)"
+                )
+            )
+            col.markdown(
+                f'<div class="rd-inset">'
+                f'<div style="display:flex;justify-content:space-between;align-items:center;">'
+                f'<strong style="font-size:12px;color:#e2e8f0;">{item.label}</strong>'
+                f'<span style="padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:600;border:1px solid;background:{badge_bg};">{item.status.upper()}</span>'
+                f"</div>"
+                f'<div style="margin-top:6px;font-size:11px;color:#94a3b8;">{item.detail}</div>'
+                f'<div style="margin-top:3px;font-size:10px;color:#64748b;font-family:monospace;">{ts_txt}</div>'
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+
+    # Earnings Intelligence Agent (Feature A)
+    earn = state.earnings_result
+    if earn:
+        earn_date_str = (
+            earn.next_earnings_date.strftime("%Y-%m-%d")
+            if earn.next_earnings_date is not None
+            else "Unavailable"
+        )
+        earn_ret_str = (
+            f"{earn.retrieved_at.strftime('%Y-%m-%d %H:%M:%S')}Z"
+            if earn.retrieved_at is not None
+            else "Timestamp unavailable"
+        )
+        earn_win_str = (
+            f"{earn.earnings_window_start.strftime('%Y-%m-%d') if earn.earnings_window_start else 'N/A'} → "
+            f"{earn.earnings_window_end.strftime('%Y-%m-%d') if earn.earnings_window_end else 'N/A'}"
+            if (earn.earnings_window_start or earn.earnings_window_end)
+            else "Unavailable"
+        )
+        earn_badge_style = {
+            "verified": "background:rgba(16,185,129,0.16);color:#6ee7b7;border-color:rgba(16,185,129,0.35)",
+            "partial": "background:rgba(245,158,11,0.16);color:#fcd34d;border-color:rgba(245,158,11,0.35)",
+            "conflicting": "background:rgba(244,63,94,0.16);color:#fda4af;border-color:rgba(244,63,94,0.35)",
+            "unavailable": "background:rgba(148,163,184,0.14);color:#94a3b8;border-color:rgba(148,163,184,0.25)",
+        }.get(earn.status, "")
+        src_link = (
+            f'<a href="{earn.source_url}" target="_blank" style="color:#67e8f9;">{earn.source_name}</a>'
+            if earn.source_url
+            else earn.source_name
+        )
+        eps_est_str = f"{earn.eps_estimate:.2f}" if earn.eps_estimate is not None else "N/A"
+        st.markdown(
+            f'<div class="rd-card">'
+            f'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">'
+            f'<div style="display:flex;align-items:center;gap:10px;">'
+            f'<span style="font-size:15px;font-weight:600;color:#fff;">Earnings Intelligence</span>'
+            f'<span style="padding:2px 10px;border-radius:9999px;font-size:11px;font-weight:600;border:1px solid;{earn_badge_style};">{earn.status.upper()}</span>'
+            f"</div>"
+            f'<div style="font-size:11px;color:#94a3b8;">Source: {src_link} · Retrieved: {earn_ret_str}</div>'
+            f"</div>"
+            f'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px;">'
+            f'<div class="rd-inset"><div style="font-size:11px;color:#94a3b8;">Next Known Earnings Date</div>'
+            f'<div style="font-size:15px;font-weight:600;color:#fff;margin-top:4px;">{earn_date_str}</div></div>'
+            f'<div class="rd-inset"><div style="font-size:11px;color:#94a3b8;">Reporting Window</div>'
+            f'<div style="font-size:13px;font-weight:500;color:#e2e8f0;margin-top:4px;">{earn_win_str}</div></div>'
+            f'<div class="rd-inset"><div style="font-size:11px;color:#94a3b8;">Consensus EPS Estimate</div>'
+            f'<div style="font-size:15px;font-weight:600;color:#67e8f9;margin-top:4px;">{eps_est_str}</div></div>'
+            f'<div class="rd-inset"><div style="font-size:11px;color:#94a3b8;">Signals Checked</div>'
+            f'<div style="font-size:13px;font-weight:500;color:#e2e8f0;margin-top:4px;">{len(earn.candidates)} source(s)</div></div>'
+            f"</div>"
+            f'<p style="margin-top:10px;font-size:12px;color:#cbd5e1;">{earn.summary}</p>'
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+        if earn.candidates or earn.past_earnings:
+            with st.expander(
+                f"Inspect Earnings Source Signals ({len(earn.candidates)}) & Past Reported Earnings ({len(earn.past_earnings)})"
+            ):
+                if earn.candidates:
+                    st.markdown("**Provider Date Signals**")
+                    st.dataframe(
+                        [
+                            {
+                                "source_name": c.source_name,
+                                "earnings_date": c.earnings_date.strftime("%Y-%m-%d")
+                                if c.earnings_date
+                                else "N/A",
+                                "is_estimated": c.is_estimated,
+                                "retrieved_at": f"{c.retrieved_at.strftime('%Y-%m-%d %H:%M:%S')}Z",
+                                "source_url": c.source_url,
+                            }
+                            for c in earn.candidates
+                        ],
+                        use_container_width=True,
+                    )
+                if earn.past_earnings:
+                    st.markdown("**Recent Reported Earnings**")
+                    st.dataframe(
+                        [
+                            {
+                                "earnings_date": p.earnings_date.strftime("%Y-%m-%d"),
+                                "eps_estimate": p.eps_estimate,
+                                "reported_eps": p.reported_eps,
+                                "surprise_pct": p.surprise_pct,
+                            }
+                            for p in earn.past_earnings
+                        ],
+                        use_container_width=True,
+                    )
+
+    # Vertical Capsule Bars & Explainable Confidence Score (Feature C)
     if state.confidence:
         short_map = {
             "Evidence Completeness": "Completeness",
@@ -333,20 +455,52 @@ else:
                 f'<span style="font-size:11px;color:#94a3b8;">{d.score}/{d.max_score}</span>'
                 f'</div>'
             )
+        cov_txt = (
+            f"{state.confidence.evidence_coverage_pct:.1f}%"
+            if state.confidence.evidence_coverage_pct is not None
+            else "N/A"
+        )
+        avg_rel_txt = (
+            f"{state.evidence_summary.average_reliability * 100:.0f}%"
+            if state.evidence_summary
+            else "N/A"
+        )
         st.markdown(
             f'<div class="rd-card">'
-            f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">'
-            f'<span style="font-size:15px;font-weight:600;color:#fff;">Research Confidence Dimensions</span>'
+            f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">'
+            f'<span style="font-size:15px;font-weight:600;color:#fff;">Explainable Research Confidence Score</span>'
             f'<span style="font-size:20px;font-weight:700;color:#67e8f9;">{state.confidence.total_score:.1f} <span style="font-size:12px;color:#94a3b8;">/ 100</span></span>'
+            f'</div>'
+            f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;">'
+            f'<div class="rd-inset"><span style="font-size:11px;color:#94a3b8;">Evidence Coverage:</span> <strong style="color:#67e8f9;">{cov_txt}</strong></div>'
+            f'<div class="rd-inset"><span style="font-size:11px;color:#94a3b8;">Avg Source Reliability:</span> <strong style="color:#e2e8f0;">{avg_rel_txt}</strong></div>'
+            f'<div class="rd-inset"><span style="font-size:11px;color:#94a3b8;">Contradictions:</span> <strong style="color:#fcd34d;">{state.confidence.contradiction_count} total ({state.confidence.unresolved_contradiction_count} unresolved)</strong></div>'
             f'</div>'
             f'<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px;">{caps_html}</div>'
             f'</div>',
             unsafe_allow_html=True,
         )
+        with st.expander("Explain Confidence Score Factors"):
+            for dim in state.confidence.dimensions:
+                st.markdown(
+                    f"- **{dim.name} ({dim.score} / {dim.max_score}):** {dim.explanation}"
+                )
+            if state.confidence.strong_points:
+                st.markdown("**Strong Evidence Factors:** " + " · ".join(state.confidence.strong_points))
+            if state.confidence.weak_points:
+                st.markdown("**Weaknesses & Gaps:** " + " · ".join(state.confidence.weak_points))
 
     # Tabs
-    t_over, t_fin, t_tech, t_news, t_comp, t_risk = st.tabs(
-        ["Overview", "Financials", "Technical", "News", "Competitors", "Risks & Catalysts"]
+    t_over, t_fin, t_tech, t_news, t_comp, t_earn, t_risk = st.tabs(
+        [
+            "Overview",
+            "Financials",
+            "Technical",
+            "News",
+            "Competitors",
+            "Earnings",
+            "Risks & Catalysts",
+        ]
     )
     with t_over:
         o1, o2 = st.columns(2)
@@ -402,6 +556,14 @@ else:
                     [p.model_dump() for p in state.competitor_result.peers],
                     use_container_width=True,
                 )
+    with t_earn:
+        if state.earnings_result:
+            st.write(state.earnings_result.summary)
+            st.caption(
+                f"Status: {state.earnings_result.status} — {state.earnings_result.status_reason}"
+            )
+        else:
+            st.info("Earnings intelligence unavailable.")
     with t_risk:
         r_col, c_col = st.columns(2)
         with r_col:
@@ -458,22 +620,58 @@ else:
             st.write(f"**{c.agent_b}:** {c.claim_b}")
             st.caption(f"{c.explanation} | Open Question: {c.investigation_question}")
 
-    # Evidence Timeline
-    st.subheader(f"Evidence Timeline ({len(state.evidence)})")
-    ev_filter = st.radio("Filter Evidence", ["ALL", "FACT", "CALCULATION"], horizontal=True)
-    shown_ev = (
-        state.evidence
-        if ev_filter == "ALL"
-        else [e for e in state.evidence if e.claim_type == ev_filter]
-    )
-    for ev in shown_ev[:20]:
-        url_part = f" · [Source]({ev.source_url})" if ev.source_url else ""
-        st.markdown(
-            f"- `{ev.id}` **[{ev.claim_type}]** {ev.claim} "
-            f"*(Reliability {ev.reliability * 100:.0f}% · {ev.source_name}{url_part})*"
+    # Evidence Explorer (Feature B)
+    st.subheader(f"Evidence Explorer ({len(state.evidence)})")
+    ev_c1, ev_c2 = st.columns([2, 2])
+    with ev_c1:
+        ev_search = st.text_input(
+            "Search evidence",
+            value="",
+            placeholder="Filter by ID, claim, or source...",
+            label_visibility="collapsed",
         )
+    with ev_c2:
+        ev_filter = st.radio("Filter Evidence", ["ALL", "FACT", "CALCULATION"], horizontal=True)
 
-    # Thesis & What Changed
+    shown_ev = [
+        e
+        for e in state.evidence
+        if (ev_filter == "ALL" or e.claim_type == ev_filter)
+        and (
+            not ev_search.strip()
+            or ev_search.strip().lower() in e.id.lower()
+            or ev_search.strip().lower() in e.claim.lower()
+            or ev_search.strip().lower() in e.source_name.lower()
+        )
+    ]
+    for ev in shown_ev[:25]:
+        ver_status = (
+            "Verified Source"
+            if (ev.source_url and (ev.evidence_type == "filing" or ev.reliability >= 0.85))
+            else ("Partially Verified" if (ev.source_url or ev.source_date) else "Unverified / Undated")
+        )
+        with st.expander(
+            f"[{ev.id}] [{ev.claim_type}] [{ver_status}] {ev.claim[:95]}{'...' if len(ev.claim) > 95 else ''}"
+        ):
+            st.write(ev.claim)
+            st.caption(
+                f"Source: {ev.source_name} | Agent: {ev.agent_name} | "
+                f"Reliability: {ev.reliability * 100:.0f}% | "
+                f"Source Date: {ev.source_date.strftime('%Y-%m-%d %H:%M:%S') + 'Z' if ev.source_date else 'Undated'} | "
+                f"Retrieved: {ev.retrieved_at.strftime('%Y-%m-%d %H:%M:%S')}Z"
+            )
+            if ev.value is not None:
+                st.write(f"**Value:** `{ev.value} {ev.unit or ''}`")
+            if ev.excerpt:
+                st.write(f"**Excerpt:** {ev.excerpt}")
+            if ev.linked_finding_ids:
+                st.caption(f"Linked Findings: {', '.join(ev.linked_finding_ids)}")
+            if ev.source_url:
+                st.markdown(f"[Open Original Source]({ev.source_url})")
+            else:
+                st.caption("No external URL provided by source.")
+
+    # Thesis & Research Change Detector (Feature E)
     if state.thesis:
         st.divider()
         st.subheader("Final Research Thesis")
@@ -484,5 +682,46 @@ else:
     _, memory = _get_services()
     prev = _run_async(memory.get_previous_run(state))
     changes = memory.compare_runs(state, prev)
-    st.subheader("What Changed Since Last Run?")
+    st.subheader("Research Change Detector")
     st.write(changes.summary)
+    if changes.has_previous_run:
+        ch1, ch2, ch3 = st.columns(3)
+        ch1.metric(
+            "Confidence (Prev → Curr)",
+            f"{changes.current_confidence_score:.1f}"
+            if changes.current_confidence_score is not None
+            else "N/A",
+            f"{changes.confidence_delta:+.1f} pts"
+            if changes.confidence_delta is not None
+            else None,
+        )
+        ch2.metric(
+            "Verdict (Prev → Curr)",
+            (changes.current_verdict_side or "N/A").upper(),
+            f"Was {(changes.previous_verdict_side or 'N/A').upper()}",
+        )
+        ch3.metric(
+            "Evidence Pool",
+            str(changes.current_evidence_count or 0),
+            f"+{len(changes.new_evidence_claims)} new claim(s)",
+        )
+        if changes.metric_deltas:
+            st.dataframe([d.model_dump() for d in changes.metric_deltas], use_container_width=True)
+        if changes.new_risks or changes.resolved_or_dropped_risks:
+            rc1, rc2 = st.columns(2)
+            with rc1:
+                st.markdown(f"**New Risks ({len(changes.new_risks)})**")
+                for r in changes.new_risks:
+                    st.warning(r)
+            with rc2:
+                st.markdown(f"**Resolved/Dropped Risks ({len(changes.resolved_or_dropped_risks)})**")
+                for r in changes.resolved_or_dropped_risks:
+                    st.info(r)
+        if changes.new_evidence_claims:
+            st.markdown(f"**New Evidence Claims ({len(changes.new_evidence_claims)})**")
+            for claim in changes.new_evidence_claims:
+                st.markdown(f"- {claim}")
+        if changes.previous_thesis_statement or changes.current_thesis_statement:
+            tc1, tc2 = st.columns(2)
+            tc1.info(f"**Previous Thesis:** {changes.previous_thesis_statement or 'Unavailable'}")
+            tc2.success(f"**Current Thesis:** {changes.current_thesis_statement or 'Unavailable'}")

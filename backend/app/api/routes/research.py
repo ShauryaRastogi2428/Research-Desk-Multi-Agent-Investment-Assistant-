@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from app.schemas.agents import EarningsAnalysisResult
 from app.schemas.contradiction import Contradiction
 from app.schemas.debate import DebateResult
 from app.schemas.evidence import EvidenceItem, EvidenceSummary
@@ -116,6 +117,18 @@ async def get_research_run_report(
         judge_verdict=run.judge_verdict,
         contradictions=run.contradictions,
     )
+
+
+@router.get("/{run_id}/earnings", response_model=EarningsAnalysisResult | None)
+async def get_research_run_earnings(
+    run_id: str,
+    service: ResearchServiceDep,
+) -> EarningsAnalysisResult | None:
+    """Retrieve earnings intelligence output for a research run."""
+    run = await service.get_run(run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail=f"Research run '{run_id}' not found.")
+    return run.earnings_result
 
 
 @router.get("/{run_id}/changes", response_model=ResearchChangeReport)

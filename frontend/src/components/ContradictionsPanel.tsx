@@ -6,9 +6,13 @@ import type { Contradiction } from "@/types/research";
 
 interface ContradictionsPanelProps {
   contradictions: Contradiction[];
+  onSelectEvidence?: (evidenceId: string) => void;
 }
 
-export function ContradictionsPanel({ contradictions }: ContradictionsPanelProps) {
+export function ContradictionsPanel({
+  contradictions,
+  onSelectEvidence,
+}: ContradictionsPanelProps) {
   return (
     <section className="rd-card p-6">
       <div className="flex items-center justify-between">
@@ -58,6 +62,21 @@ export function ContradictionsPanel({ contradictions }: ContradictionsPanelProps
               <p className="mt-1 text-xs text-cyan-300/90">
                 Open Question: {c.investigation_question}
               </p>
+              {c.evidence_ids.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {c.evidence_ids.map((eid) => (
+                    <button
+                      key={eid}
+                      type="button"
+                      onClick={() => onSelectEvidence?.(eid)}
+                      className="rounded-md bg-[#1d223b] px-2 py-0.5 font-mono text-[10px] text-amber-300 transition hover:bg-amber-500/20"
+                      title="View evidence in Evidence Explorer"
+                    >
+                      {eid}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </div>

@@ -160,9 +160,23 @@ class ConfidenceScorer:
         ]
 
         total = round(min(100.0, max(0.0, sum(d.score for d in dimensions))), 1)
+        unresolved_count = sum(1 for c in contradictions if c.status == "unresolved")
+        total_findings_count = (
+            (evidence_summary.findings_linked_count + evidence_summary.ungrounded_findings_count)
+            if evidence_summary
+            else len(all_findings)
+        )
+        coverage_pct = (
+            round((evidence_summary.findings_linked_count / total_findings_count) * 100.0, 1)
+            if (evidence_summary and total_findings_count > 0)
+            else None
+        )
         return ConfidenceBreakdown(
             total_score=total,
             dimensions=dimensions,
             strong_points=strong_points,
             weak_points=weak_points,
+            evidence_coverage_pct=coverage_pct,
+            contradiction_count=len(contradictions),
+            unresolved_contradiction_count=unresolved_count,
         )

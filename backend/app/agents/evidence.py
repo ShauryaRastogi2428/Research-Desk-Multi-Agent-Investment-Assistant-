@@ -16,6 +16,7 @@ class EvidenceNormalizationResult(BaseModel):
     news_findings: list[AgentFinding]
     technical_findings: list[AgentFinding]
     competitor_findings: list[AgentFinding]
+    earnings_findings: list[AgentFinding] = []
 
 
 _AGENT_PREFIX_AND_TYPE: dict[str, tuple[str, EvidenceType, float]] = {
@@ -23,6 +24,7 @@ _AGENT_PREFIX_AND_TYPE: dict[str, tuple[str, EvidenceType, float]] = {
     "TechnicalAgent": ("TECH", "market_data", 0.90),
     "NewsAgent": ("NEWS", "news", 0.72),
     "CompetitorAgent": ("PEER", "peer_data", 0.82),
+    "EarningsAgent": ("EARN", "company_announcement", 0.88),
 }
 
 
@@ -38,11 +40,19 @@ class EvidenceAgent:
         news_findings: list[AgentFinding],
         technical_findings: list[AgentFinding],
         competitor_findings: list[AgentFinding],
+        earnings_findings: list[AgentFinding] | None = None,
     ) -> EvidenceNormalizationResult:
         now = datetime.now(UTC)
         evidence_items: list[EvidenceItem] = []
         dedup_index: dict[tuple[str, str], EvidenceItem] = {}
-        counters: dict[str, int] = {"FIL": 0, "FIN": 0, "TECH": 0, "NEWS": 0, "PEER": 0}
+        counters: dict[str, int] = {
+            "FIL": 0,
+            "FIN": 0,
+            "TECH": 0,
+            "NEWS": 0,
+            "PEER": 0,
+            "EARN": 0,
+        }
 
         def _next_id(prefix: str) -> str:
             counters[prefix] = counters.get(prefix, 0) + 1
@@ -133,8 +143,9 @@ class EvidenceAgent:
         norm_news = _process_group(news_findings)
         norm_tech = _process_group(technical_findings)
         norm_comp = _process_group(competitor_findings)
+        norm_earn = _process_group(earnings_findings or [])
 
-        all_findings = norm_fin + norm_news + norm_tech + norm_comp
+        all_findings = norm_fin + norm_news + norm_tech + norm_comp + norm_earn
         linked_count = sum(1 for f in all_findings if f.evidence_ids)
         ungrounded_count = len(all_findings) - linked_count
 
@@ -166,4 +177,5 @@ class EvidenceAgent:
             news_findings=norm_news,
             technical_findings=norm_tech,
             competitor_findings=norm_comp,
+            earnings_findings=norm_earn,
         )

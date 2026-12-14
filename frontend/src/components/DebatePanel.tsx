@@ -8,12 +8,14 @@ interface DebatePanelProps {
   bullArguments: DebateArgument[];
   bearArguments: DebateArgument[];
   judgeVerdict: JudgeVerdict | null;
+  onSelectEvidence?: (evidenceId: string) => void;
 }
 
 export function DebatePanel({
   bullArguments,
   bearArguments,
   judgeVerdict,
+  onSelectEvidence,
 }: DebatePanelProps) {
   return (
     <section className="space-y-4">
@@ -72,12 +74,15 @@ export function DebatePanel({
                 {arg.evidence_ids.length > 0 && (
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {arg.evidence_ids.map((eid) => (
-                      <span
+                      <button
                         key={eid}
-                        className="rounded-md bg-[#1d223b] px-2 py-0.5 font-mono text-[10px] text-cyan-300"
+                        type="button"
+                        onClick={() => onSelectEvidence?.(eid)}
+                        className="rounded-md bg-[#1d223b] px-2 py-0.5 font-mono text-[10px] text-cyan-300 transition hover:bg-cyan-500/20"
+                        title="View evidence in Evidence Explorer"
                       >
                         {eid}
-                      </span>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -115,12 +120,15 @@ export function DebatePanel({
                 {arg.evidence_ids.length > 0 && (
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {arg.evidence_ids.map((eid) => (
-                      <span
+                      <button
                         key={eid}
-                        className="rounded-md bg-[#1d223b] px-2 py-0.5 font-mono text-[10px] text-fuchsia-300"
+                        type="button"
+                        onClick={() => onSelectEvidence?.(eid)}
+                        className="rounded-md bg-[#1d223b] px-2 py-0.5 font-mono text-[10px] text-fuchsia-300 transition hover:bg-fuchsia-500/20"
+                        title="View evidence in Evidence Explorer"
                       >
                         {eid}
-                      </span>
+                      </button>
                     ))}
                   </div>
                 )}

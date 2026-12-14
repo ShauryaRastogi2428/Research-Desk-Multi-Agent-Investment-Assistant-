@@ -3,7 +3,11 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.data_layer import FinancialStatementSnapshot
+from app.schemas.data_layer import (
+    EarningsCandidate,
+    FinancialStatementSnapshot,
+    PastEarningsRecord,
+)
 
 ClaimType = Literal["FACT", "CALCULATION", "INTERPRETATION", "THESIS"]
 
@@ -132,5 +136,32 @@ class CompetitorAnalysisResult(BaseModel):
     summary: str
     findings: list[AgentFinding] = Field(default_factory=list)
     missing_data: list[str] = Field(default_factory=list)
+    uncertainty_notes: list[str] = Field(default_factory=list)
+    llm_used: bool = False
+
+
+EarningsStatus = Literal["verified", "partial", "unavailable", "conflicting"]
+
+
+class EarningsAnalysisResult(BaseModel):
+    """Structured output of EarningsIntelligenceAgent."""
+
+    ticker: str
+    company_name: str
+    next_earnings_date: datetime | None = None
+    earnings_window_start: datetime | None = None
+    earnings_window_end: datetime | None = None
+    is_estimated: bool | None = None
+    status: EarningsStatus = "unavailable"
+    status_reason: str = ""
+    source_name: str = "Yahoo Finance (yfinance)"
+    source_url: str | None = None
+    retrieved_at: datetime | None = None
+    eps_estimate: float | None = None
+    revenue_estimate: float | None = None
+    candidates: list[EarningsCandidate] = Field(default_factory=list)
+    past_earnings: list[PastEarningsRecord] = Field(default_factory=list)
+    summary: str = ""
+    findings: list[AgentFinding] = Field(default_factory=list)
     uncertainty_notes: list[str] = Field(default_factory=list)
     llm_used: bool = False

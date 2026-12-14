@@ -281,6 +281,9 @@ class ResearchMemoryService:
             + (f", verdict shifted ({prev_side} -> {curr_side})." if verdict_shifted else ".")
         )
 
+        prev_thesis = previous.thesis.thesis_statement if previous.thesis else None
+        curr_thesis = current.thesis.thesis_statement if current.thesis else None
+
         return ResearchChangeReport(
             current_run_id=current.research_run_id,
             previous_run_id=previous.research_run_id,
@@ -288,10 +291,18 @@ class ResearchMemoryService:
             has_previous_run=True,
             summary=summary,
             metric_deltas=metric_deltas,
+            previous_confidence_score=prev_conf,
+            current_confidence_score=curr_conf,
             confidence_delta=conf_delta,
             verdict_shifted=verdict_shifted,
             previous_verdict_side=prev_side,
             current_verdict_side=curr_side,
+            previous_evidence_count=len(previous.evidence),
+            current_evidence_count=len(current.evidence),
+            previous_thesis_statement=prev_thesis,
+            current_thesis_statement=curr_thesis,
+            previous_run_at=previous.completed_at or previous.created_at,
+            current_run_at=current.completed_at or current.created_at,
             new_risks=new_risks,
             resolved_or_dropped_risks=dropped_risks,
             new_catalysts=new_catalysts,
